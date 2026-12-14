@@ -7,37 +7,36 @@ jobs:
   verificar:
     runs-on: ubuntu-latest
     steps:
-      - name: Ler perfil (so dados nao secretos)
+      - name: Diagnostico (so dados nao secretos)
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_APP_ID: ${{ secrets.IG_APP_ID }}
+          IG_APP_SECRET: ${{ secrets.IG_APP_SECRET }}
         run: |
           python3 - <<'PY'
           import json, os, urllib.request, urllib.parse, urllib.error
-          bruto = os.environ.get("IG_TOKEN", "")
-          tok = bruto.strip().strip('"').strip("'")
-          uid = os.environ.get("IG_USER_ID", "").strip()
-          print("IG_TOKEN:", "preenchido" if tok else "vazio", "| espaco ou aspas extras:", "sim" if bruto != tok else "nao")
-          print("IG_USER_ID:", "preenchido" if uid else "vazio")
-          tentativas = [
-              ("graph.facebook.com", f"https://graph.facebook.com/{uid}?fields=username,followers_count,media_count"),
-              ("graph.instagram.com", "https://graph.instagram.com/me?fields=user_id,username,followers_count,media_count"),
-          ]
-          ok = False
-          for nome, url in tentativas:
+          T = os.environ["IG_TOKEN"].strip(); U = os.environ["IG_USER_ID"].strip()
+          A = os.environ["IG_APP_ID"].strip(); S = os.environ["IG_APP_SECRET"].strip()
+          def get(url, tok=T):
+              sep = "&" if "?" in url else "?"
               try:
-                  with urllib.request.urlopen(url + "&access_token=" + urllib.parse.quote(tok), timeout=30) as r:
-                      d = json.load(r)
-                  print(f"OK via {nome}: @{d.get('username')} | seguidores: {d.get('followers_count')} | posts: {d.get('media_count')}")
-                  ok = True
-                  break
+                  with urllib.request.urlopen(url + sep + "access_token=" + urllib.parse.quote(tok), timeout=30) as r:
+                      return "OK " + json.dumps(json.load(r), ensure_ascii=False)[:300]
               except urllib.error.HTTPError as e:
-                  corpo = e.read().decode("utf-8", "replace").replace(tok, "***")
-                  try:
-                      msg = json.loads(corpo).get("error", {}).get("message", "")
-                  except Exception:
-                      msg = corpo[:200]
-                  print(f"Falhou via {nome}: HTTP {e.code} - {msg}")
-          if not ok:
-              raise SystemExit(1)
+                  b = e.read().decode("utf-8", "replace")
+                  for s in (T, S):
+                      b = b.replace(s, "***")
+                  return f"HTTP {e.code} {b[:300]}"
+          print("prefixo do token:", T[:3], "| tamanho:", len(T))
+          dbg = get(f"https://graph.facebook.com/debug_token?input_token={urllib.parse.quote(T)}", f"{A}|{S}")
+          print("debug_token:", dbg.replace(T, "***"))
+          for nome, url in [
+              ("fb sem versao perfil", f"https://graph.facebook.com/{U}?fields=username"),
+              ("fb v22 limite", f"https://graph.facebook.com/v22.0/{U}/content_publishing_limit"),
+              ("fb v22 midias", f"https://graph.facebook.com/v22.0/{U}/media?fields=id&limit=1"),
+              ("ig me", "https://graph.instagram.com/v22.0/me?fields=user_id,username"),
+              ("ig limite", f"https://graph.instagram.com/v22.0/{U}/content_publishing_limit"),
+          ]:
+              print(nome, "=>", get(url))
           PY
