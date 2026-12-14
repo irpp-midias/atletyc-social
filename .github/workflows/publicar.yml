@@ -49,20 +49,29 @@ jobs:
           name: imagens-${{ inputs.post }}
           path: posts/${{ inputs.post }}/out/
 
+      - name: Hospedar imagens no repositório público (temporário)
+        run: |
+          git config user.name "atletyq-publisher"
+          git config user.email "actions@users.noreply.github.com"
+          mkdir -p "midia/$GITHUB_RUN_ID"
+          cp posts/$POST/out/*.jpg "midia/$GITHUB_RUN_ID/"
+          git add -f "midia/$GITHUB_RUN_ID"
+          git commit -q -m "Mídia temporária: $POST"
+          git push -q
+          echo "MIDIA_BASE=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/midia/$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+
       - name: Publicar ou testar
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          MIDIA_TOKEN: ${{ secrets.MIDIA_TOKEN }}
           PUBLICAR: ${{ inputs.publicar }}
         run: python scripts/publicar.py
 
-      - name: Registrar publicação
-        if: ${{ always() && inputs.publicar }}
+      - name: Apagar mídia temporária e registrar publicação
+        if: ${{ always() }}
         run: |
+          git pull -q --rebase || true
+          git rm -r -q --ignore-unmatch "midia/$GITHUB_RUN_ID" || true
           f="posts/$POST/publicacao.json"
-          [ -f "$f" ] || exit 0
-          git config user.name "atletyq-publisher"
-          git config user.email "actions@users.noreply.github.com"
-          git add "$f"
-          git commit -m "Registro de publicação: $POST" && git push || true
+          if [ -f "$f" ]; then git add "$f"; fi
+          git commit -q -m "Limpeza e registro: $POST" && git push -q || true
