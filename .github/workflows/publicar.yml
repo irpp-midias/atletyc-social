@@ -1,0 +1,67 @@
+name: Publicar post
+
+on:
+  workflow_dispatch:
+    inputs:
+      post:
+        description: "Pasta do post em posts/ (ex.: 01-manifesto)"
+        required: true
+      publicar:
+        description: "Publicar de verdade? Sem marcar = teste, nada vai ao ar"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-instagram
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      POST: ${{ inputs.post }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar ferramentas e fonte
+        run: |
+          [[ "$POST" =~ ^[0-9]{2}-[a-z0-9-]+$ ]] || { echo "nome de pasta inválido"; exit 1; }
+          pip install -q playwright pillow requests
+          python -m playwright install --with-deps chromium
+          mkdir -p assets/fonts && cd assets/fonts
+          npm pack -q @fontsource-variable/bricolage-grotesque@5.3.2
+          tar xzf *.tgz
+          cp package/files/bricolage-grotesque-latin-standard-normal.woff2 bricolage-latin.woff2
+          cp package/files/bricolage-grotesque-latin-ext-standard-normal.woff2 bricolage-latin-ext.woff2
+
+      - name: Renderizar
+        run: python scripts/render.py "posts/$POST"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagens-${{ inputs.post }}
+          path: posts/${{ inputs.post }}/out/
+
+      - name: Publicar ou testar
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          PUBLICAR: ${{ inputs.publicar }}
+        run: python scripts/publicar.py
+
+      - name: Registrar publicação
+        if: ${{ always() && inputs.publicar }}
+        run: |
+          f="posts/$POST/publicacao.json"
+          [ -f "$f" ] || exit 0
+          git config user.name "atletyq-publisher"
+          git config user.email "actions@users.noreply.github.com"
+          git add "$f"
+          git commit -m "Registro de publicação: $POST" && git push || true
