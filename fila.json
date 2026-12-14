@@ -1,0 +1,26 @@
+{
+  "_sobre": "Fila de publicação do @atletyq. O workflow agenda.yml publica, no dia e horário indicados (Bahia), o post marcado com aprovado=true. Só um sócio aprova.",
+  "posts": [
+    {
+      "post": "01-manifesto",
+      "data": "2026-12-14",
+      "hora": "07:00",
+      "aprovado": true,
+      "aprovado_por": "Luan (chat, 14/12)"
+    },
+    {
+      "post": "02-dor-da-diretoria",
+      "data": "2026-12-16",
+      "hora": "12:00",
+      "aprovado": true,
+      "aprovado_por": "Luan (chat, 14/12)"
+    },
+    {
+      "post": "03-como-funciona",
+      "data": "2026-12-18",
+      "hora": "12:00",
+      "aprovado": true,
+      "aprovado_por": "Luan (chat, 14/12)"
+    }
+  ]
+}
