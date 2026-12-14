@@ -3,7 +3,8 @@
 Teste (padrão): sobe a imagem, cria o container e confere que a Meta processou. Nada vai ao ar.
 Publicação: só com PUBLICAR=true. Grava posts/<post>/publicacao.json com o id e o link, ou com o erro.
 
-Variáveis: IG_TOKEN, IG_USER_ID (segredos), POST (pasta), PUBLICAR (true/false).
+Variáveis: IG_TOKEN, IG_USER_ID (segredos), POST (pasta), PUBLICAR (true/false),
+BASE (posts ou stories; padrão posts). Story: meta.json com "formato": "story", 1 imagem, sem legenda.
 """
 import json
 import os
@@ -20,6 +21,7 @@ TOKEN = os.environ["IG_TOKEN"].strip()
 UID = os.environ["IG_USER_ID"].strip()
 POST = os.environ.get("POST", "").strip()
 PUBLICAR = os.environ.get("PUBLICAR", "false").lower() == "true"
+BASE = os.environ.get("BASE", "posts").strip()
 
 
 def mascarar(texto):
@@ -71,34 +73,49 @@ def esperar(container):
 
 
 def main():
+    if BASE not in ("posts", "stories"):
+        sys.exit("FAIL: BASE precisa ser posts ou stories")
     if not re.fullmatch(r"\d{2}-[a-z0-9-]+", POST):
         sys.exit("FAIL: nome de pasta inválido")
-    pasta = Path("posts") / POST
+    pasta = Path(BASE) / POST
     meta = json.loads((pasta / "meta.json").read_text(encoding="utf-8"))
-    legenda = (pasta / "legenda.txt").read_text(encoding="utf-8").strip()
+    story = meta.get("formato") == "story"
+    legenda = "" if story else (pasta / "legenda.txt").read_text(encoding="utf-8").strip()
     imagens = sorted((pasta / "out").glob("*.jpg"))
     reg = pasta / "publicacao.json"
 
-    # Gates da legenda
-    if len(legenda) > 2200:
-        sys.exit(f"FAIL: legenda com {len(legenda)} caracteres (máximo 2200)")
-    if legenda.count("#") > 30:
-        sys.exit("FAIL: mais de 30 hashtags")
-    if not imagens or len(imagens) > 10:
-        sys.exit(f"FAIL: {len(imagens)} imagens (precisa de 1 a 10)")
+    # Trava de duplicata pelo registro local (stories somem em 24h e não têm legenda)
+    if reg.exists():
+        anterior = json.loads(reg.read_text(encoding="utf-8"))
+        if anterior.get("modo") == "publicado":
+            print(f"Já publicado em {anterior.get('timestamp')}. Nada a fazer.")
+            return
+
+    # Gates
+    if story:
+        if len(imagens) != 1:
+            sys.exit(f"FAIL: story precisa de 1 imagem, tem {len(imagens)}")
+    else:
+        if len(legenda) > 2200:
+            sys.exit(f"FAIL: legenda com {len(legenda)} caracteres (máximo 2200)")
+        if legenda.count("#") > 30:
+            sys.exit("FAIL: mais de 30 hashtags")
+        if not imagens or len(imagens) > 10:
+            sys.exit(f"FAIL: {len(imagens)} imagens (precisa de 1 a 10)")
 
     # Trava de conta: o post só vai para a conta indicada no meta.json
     conta = api("GET", UID, fields="username")["username"]
     if conta != meta["conta"]:
         sys.exit(f"FAIL: post é de @{meta['conta']}, token aponta para @{conta}")
 
-    # Trava de duplicata: mesma legenda nas últimas publicações
-    recentes = api("GET", f"{UID}/media", fields="caption,permalink,timestamp", limit=15).get("data", [])
-    inicio = legenda[:80]
-    for m in recentes:
-        if (m.get("caption") or "").startswith(inicio):
-            print(f"Já publicado: {m.get('permalink')}. Nada a fazer.")
-            return
+    # Trava de duplicata do feed: mesma legenda nas últimas publicações
+    if not story:
+        recentes = api("GET", f"{UID}/media", fields="caption,permalink,timestamp", limit=15).get("data", [])
+        inicio = legenda[:80]
+        for m in recentes:
+            if (m.get("caption") or "").startswith(inicio):
+                print(f"Já publicado: {m.get('permalink')}. Nada a fazer.")
+                return
 
     try:
         limite = api("GET", f"{UID}/content_publishing_limit", fields="quota_usage,config").get("data", [{}])[0]
@@ -106,7 +123,7 @@ def main():
         limite = f"não informado ({e})"
     print(f"Conta @{conta} | limite de publicação 24h: {limite}")
 
-    print(f"Modo: {'PUBLICAR' if PUBLICAR else 'TESTE (nada vai ao ar)'} | post {POST} | {len(imagens)} imagem(ns)")
+    print(f"Modo: {'PUBLICAR' if PUBLICAR else 'TESTE (nada vai ao ar)'} | {'story' if story else 'post'} {POST} | {len(imagens)} imagem(ns)")
     try:
         urls = []
         for img in imagens:
@@ -114,7 +131,9 @@ def main():
             urls.append(u)
             print(f"imagem pronta para a Meta: {img.name}")
 
-        if len(urls) == 1:
+        if story:
+            container = api("POST", f"{UID}/media", image_url=urls[0], media_type="STORIES")["id"]
+        elif len(urls) == 1:
             container = api("POST", f"{UID}/media", image_url=urls[0], caption=legenda)["id"]
         else:
             filhos = [api("POST", f"{UID}/media", image_url=u, is_carousel_item="true")["id"] for u in urls]
@@ -129,9 +148,12 @@ def main():
             return
 
         midia = api("POST", f"{UID}/media_publish", creation_id=container)["id"]
-        info = api("GET", midia, fields="permalink,timestamp")
+        try:
+            info = api("GET", midia, fields="permalink,timestamp")
+        except RuntimeError:
+            info = {"timestamp": datetime.now(timezone.utc).isoformat()}
         reg.write_text(json.dumps({
-            "modo": "publicado", "conta": conta, "media_id": midia,
+            "modo": "publicado", "formato": "story" if story else "feed", "conta": conta, "media_id": midia,
             "permalink": info.get("permalink"), "timestamp": info.get("timestamp"),
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"PUBLICADO: {info.get('permalink')}")

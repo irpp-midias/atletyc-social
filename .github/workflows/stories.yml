@@ -1,0 +1,112 @@
+name: Publicar story
+
+# Dois jeitos de rodar:
+# 1. Manual (Actions > Publicar story > Run workflow): escolhe a pasta em stories/ e se é teste ou publicação.
+# 2. Fila: a cada hora, no minuto 17, olha stories/fila.json e publica o próximo story
+#    que tem "aprovado_por" preenchido e cujo horário já chegou (no máximo 6h de atraso).
+# Nenhum story sai sem ok registrado na fila ou disparo manual de um sócio.
+
+on:
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "Pasta do story em stories/ (ex.: 07-dica)"
+        required: true
+      publicar:
+        description: "Publicar de verdade? Sem marcar = teste, nada vai ao ar"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 10-23 * * *"   # 07h17 às 20h17 em Salvador (UTC-3)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-instagram
+  cancel-in-progress: false
+
+jobs:
+  story:
+    runs-on: ubuntu-latest
+    env:
+      BASE: stories
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Escolher story
+        id: escolha
+        env:
+          INPUT_STORY: ${{ inputs.story }}
+          INPUT_PUBLICAR: ${{ inputs.publicar }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "story=$INPUT_STORY" >> "$GITHUB_OUTPUT"
+            echo "publicar=$INPUT_PUBLICAR" >> "$GITHUB_OUTPUT"
+          else
+            python scripts/fila_stories.py
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar ferramentas e fonte
+        if: ${{ steps.escolha.outputs.story != '' }}
+        env:
+          POST: ${{ steps.escolha.outputs.story }}
+        run: |
+          [[ "$POST" =~ ^[0-9]{2}-[a-z0-9-]+$ ]] || { echo "nome de pasta inválido"; exit 1; }
+          [ -f "stories/$POST/meta.json" ] || { echo "stories/$POST não existe"; exit 1; }
+          pip install -q playwright pillow requests
+          python -m playwright install --with-deps chromium
+          mkdir -p assets/fonts && cd assets/fonts
+          npm pack -q @fontsource-variable/bricolage-grotesque@5.3.2
+          tar xzf *.tgz
+          cp package/files/bricolage-grotesque-latin-standard-normal.woff2 bricolage-latin.woff2
+          cp package/files/bricolage-grotesque-latin-ext-standard-normal.woff2 bricolage-latin-ext.woff2
+
+      - name: Renderizar (1080x1920)
+        if: ${{ steps.escolha.outputs.story != '' }}
+        run: python scripts/render.py "stories/${{ steps.escolha.outputs.story }}"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.escolha.outputs.story != '' }}
+        with:
+          name: story-${{ steps.escolha.outputs.story }}
+          path: stories/${{ steps.escolha.outputs.story }}/out/
+
+      - name: Hospedar imagem no repositório público (temporário)
+        if: ${{ steps.escolha.outputs.story != '' }}
+        env:
+          POST: ${{ steps.escolha.outputs.story }}
+        run: |
+          git config user.name "atletyq-publisher"
+          git config user.email "actions@users.noreply.github.com"
+          mkdir -p "midia/$GITHUB_RUN_ID"
+          cp stories/$POST/out/*.jpg "midia/$GITHUB_RUN_ID/"
+          git add -f "midia/$GITHUB_RUN_ID"
+          git commit -q -m "Mídia temporária: story $POST"
+          git push -q
+          echo "MIDIA_BASE=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/midia/$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+
+      - name: Publicar ou testar
+        if: ${{ steps.escolha.outputs.story != '' }}
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          POST: ${{ steps.escolha.outputs.story }}
+          PUBLICAR: ${{ steps.escolha.outputs.publicar }}
+        run: python scripts/publicar.py
+
+      - name: Apagar mídia temporária e registrar publicação
+        if: ${{ always() && steps.escolha.outputs.story != '' }}
+        env:
+          POST: ${{ steps.escolha.outputs.story }}
+        run: |
+          git pull -q --rebase || true
+          git rm -r -q --ignore-unmatch "midia/$GITHUB_RUN_ID" || true
+          f="stories/$POST/publicacao.json"
+          if [ -f "$f" ]; then git add "$f"; fi
+          git commit -q -m "Limpeza e registro: story $POST" && git push -q || true
