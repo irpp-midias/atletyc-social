@@ -1,0 +1,77 @@
+name: Post 1 agendado (14/12 07h)
+
+# Publicação única do post 01-manifesto, aprovada no chat em 14/12/2026.
+# 10:00 UTC = 07:00 em Salvador/Brasília. O GitHub pode atrasar alguns minutos.
+on:
+  schedule:
+    - cron: "0 10 14 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-instagram
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      POST: 01-manifesto
+    steps:
+      - name: Só roda em 14/12/2026
+        run: |
+          [ "$(TZ=America/Bahia date +%F)" = "2026-12-14" ] || { echo "fora da data, nada a fazer"; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar ferramentas e fonte
+        run: |
+          pip install -q playwright pillow requests
+          python -m playwright install --with-deps chromium
+          mkdir -p assets/fonts && cd assets/fonts
+          npm pack -q @fontsource-variable/bricolage-grotesque@5.3.2
+          tar xzf *.tgz
+          cp package/files/bricolage-grotesque-latin-standard-normal.woff2 bricolage-latin.woff2
+          cp package/files/bricolage-grotesque-latin-ext-standard-normal.woff2 bricolage-latin-ext.woff2
+
+      - name: Renderizar
+        run: python scripts/render.py "posts/$POST"
+
+      - name: Hospedar imagens no repositório público (temporário)
+        run: |
+          git config user.name "atletyq-publisher"
+          git config user.email "actions@users.noreply.github.com"
+          mkdir -p "midia/$GITHUB_RUN_ID"
+          cp posts/$POST/out/*.jpg "midia/$GITHUB_RUN_ID/"
+          git add -f "midia/$GITHUB_RUN_ID"
+          git commit -q -m "Mídia temporária: $POST"
+          git push -q
+          echo "MIDIA_BASE=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/midia/$GITHUB_RUN_ID" >> "$GITHUB_ENV"
+
+      - name: Publicar (até 3 tentativas)
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          PUBLICAR: "true"
+        run: |
+          for i in 1 2 3; do
+            python scripts/publicar.py && exit 0
+            echo "tentativa $i falhou; nova tentativa em 5 minutos"
+            [ "$i" -lt 3 ] && sleep 300
+          done
+          exit 1
+
+      - name: Apagar mídia temporária e registrar publicação
+        if: ${{ always() }}
+        run: |
+          git pull -q --rebase || true
+          git rm -r -q --ignore-unmatch "midia/$GITHUB_RUN_ID" || true
+          f="posts/$POST/publicacao.json"
+          if [ -f "$f" ]; then git add "$f"; fi
+          git commit -q -m "Limpeza e registro: $POST" && git push -q || true
