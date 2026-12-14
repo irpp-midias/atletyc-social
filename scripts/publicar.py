@@ -114,7 +114,10 @@ def main():
             print(f"Já publicado: {m.get('permalink')}. Nada a fazer.")
             return
 
-    limite = api("GET", f"{UID}/content_publishing_limit", fields="quota_usage,config").get("data", [{}])[0]
+    try:
+        limite = api("GET", f"{UID}/content_publishing_limit", fields="quota_usage,config").get("data", [{}])[0]
+    except RuntimeError as e:
+        limite = f"não informado ({e})"
     print(f"Conta @{conta} | limite de publicação 24h: {limite}")
 
     print(f"Modo: {'PUBLICAR' if PUBLICAR else 'TESTE (nada vai ao ar)'} | post {POST} | {len(imagens)} imagem(ns)")
