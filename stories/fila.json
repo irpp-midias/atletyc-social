@@ -6,9 +6,45 @@
     "obs": "Story do Manifesto (post novo no feed). Preencha aprovado_por com o nome de quem aprovou para liberar."
   },
   {
-    "story": "07-dica",
+    "story": "02-comece-aqui",
     "quando": "2026-12-15T18:00:00-03:00",
     "aprovado_por": "",
-    "obs": "Dica de gestão: 3 coisas antes de fechar o ano."
+    "obs": "Lançamento: o que é a Atletyq (destaque Comece aqui)"
+  },
+  {
+    "story": "04-caixa",
+    "quando": "2026-12-16T18:00:00-03:00",
+    "aprovado_por": "",
+    "obs": "Caixa, combina com o post 2 (dor da diretoria)"
+  },
+  {
+    "story": "03-esportes",
+    "quando": "2026-12-17T18:00:00-03:00",
+    "aprovado_por": "",
+    "obs": "Esportes, combina com o post 5 (Convocação)"
+  },
+  {
+    "story": "05-sua-diretoria",
+    "quando": "2026-12-18T18:00:00-03:00",
+    "aprovado_por": "",
+    "obs": "Cargos, combina com o post 3 (Como funciona)"
+  },
+  {
+    "story": "08-duvidas",
+    "quando": "2026-12-19T18:00:00-03:00",
+    "aprovado_por": "",
+    "obs": "Dúvidas da diretoria"
+  },
+  {
+    "story": "06-fundadoras",
+    "quando": "2026-12-20T18:00:00-03:00",
+    "aprovado_por": "",
+    "obs": "Condição especial de Fundadora, adesão até 30/12"
+  },
+  {
+    "story": "07-dica",
+    "quando": "2026-12-21T18:00:00-03:00",
+    "aprovado_por": "",
+    "obs": "Dica de gestão: 3 coisas antes de fechar o ano"
   }
 ]
