@@ -42,42 +42,21 @@ def api(metodo, caminho, **params):
 UA = {"User-Agent": "atletyq-publisher/1.0"}
 
 
-def _litterbox(arquivo, f):
-    r = requests.post("https://litterbox.catbox.moe/resources/internals/api.php", headers=UA,
-                      data={"reqtype": "fileupload", "time": "1h"},
-                      files={"fileToUpload": (arquivo.name, f, "image/jpeg")}, timeout=120)
-    return r.text.strip()
-
-
-def _uguu(arquivo, f):
-    r = requests.post("https://uguu.se/upload", headers=UA, files={"files[]": (arquivo.name, f, "image/jpeg")}, timeout=120)
-    return r.json()["files"][0]["url"]
-
-
-def _0x0(arquivo, f):
-    r = requests.post("https://0x0.st", headers=UA, data={"expires": "1"}, files={"file": (arquivo.name, f, "image/jpeg")}, timeout=120)
-    return r.text.strip()
-
-
 def subir_temporario(arquivo: Path) -> str:
-    """Hospedagem temporária gratuita, só para a Meta baixar. Os arquivos expiram em poucas horas."""
-    erros = []
-    for nome, fn in (("litterbox", _litterbox), ("uguu", _uguu), ("0x0", _0x0)):
-        try:
-            with open(arquivo, "rb") as f:
-                url = fn(arquivo, f)
-            if not url.startswith("https://"):
-                raise RuntimeError(f"resposta inesperada: {url[:100]}")
-            r = requests.get(url, headers=UA, timeout=60)
-            tipo = r.headers.get("content-type", "")
-            if r.status_code != 200 or "image" not in tipo:
-                raise RuntimeError(f"não serve imagem: HTTP {r.status_code}, {tipo}")
-            print(f"imagem hospedada em {nome}")
+    """O workflow já pôs a imagem no próprio repositório (pasta midia/<execução>), que é público.
+    Aqui só montamos o link e esperamos o GitHub servir a imagem. O workflow apaga a pasta no fim."""
+    base = os.environ.get("MIDIA_BASE", "").rstrip("/")
+    if not base:
+        raise RuntimeError("MIDIA_BASE não definido")
+    url = f"{base}/{arquivo.name}"
+    ultimo = ""
+    for _ in range(12):
+        g = requests.get(url, headers=UA, timeout=60)
+        if g.status_code == 200 and g.content[:3] == b"\xff\xd8\xff":
             return url
-        except Exception as e:  # noqa: BLE001
-            erros.append(f"{nome}: {e}")
-            print(f"WARN: {nome} falhou: {e}")
-    raise RuntimeError("não consegui hospedar a imagem: " + " | ".join(erros))
+        ultimo = f"HTTP {g.status_code}"
+        time.sleep(5)
+    raise RuntimeError(f"o link público não respondeu com a imagem: {ultimo}")
 
 
 def esperar(container):
@@ -133,7 +112,7 @@ def main():
         for img in imagens:
             u = subir_temporario(img)
             urls.append(u)
-            print(f"imagem hospedada temporariamente: {img.name}")
+            print(f"imagem pronta para a Meta: {img.name}")
 
         if len(urls) == 1:
             container = api("POST", f"{UID}/media", image_url=urls[0], caption=legenda)["id"]
