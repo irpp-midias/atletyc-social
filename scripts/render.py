@@ -29,6 +29,8 @@ async def render(pasta: Path):
             pg = await b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
             await pg.goto(s.resolve().as_uri())
             await pg.evaluate("document.fonts.ready")
+            # Quadros (iframe) com outro post dentro, como no story "post novo": espera as fontes deles também
+            await pg.evaluate("Promise.all([...document.querySelectorAll('iframe')].map(f => f.contentDocument ? f.contentDocument.fonts.ready : null))")
             if not await pg.evaluate("document.fonts.check(\"800 40px 'Bricolage Grotesque'\")"):
                 sys.exit(f"FAIL: fonte não carregou em {s.name}")
             estouro = await pg.evaluate(

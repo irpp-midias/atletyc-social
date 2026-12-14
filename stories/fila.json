@@ -1,8 +1,14 @@
 [
   {
+    "story": "01-post-novo",
+    "quando": "2026-12-14T10:30:00-03:00",
+    "aprovado_por": "Luan (chat, 14/12 10:25: \"aprovo pra sair agora\")",
+    "obs": "Story do Manifesto (post novo no feed). Preencha aprovado_por com o nome de quem aprovou para liberar."
+  },
+  {
     "story": "07-dica",
-    "quando": "2026-12-16T18:00:00-03:00",
+    "quando": "2026-12-15T18:00:00-03:00",
     "aprovado_por": "",
-    "obs": "Exemplo. Preencha aprovado_por (Bia ou Luan) para liberar."
+    "obs": "Dica de gestão: 3 coisas antes de fechar o ano."
   }
 ]
