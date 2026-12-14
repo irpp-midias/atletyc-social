@@ -39,38 +39,45 @@ def api(metodo, caminho, **params):
     return dados
 
 
+UA = {"User-Agent": "atletyq-publisher/1.0"}
+
+
+def _litterbox(arquivo, f):
+    r = requests.post("https://litterbox.catbox.moe/resources/internals/api.php", headers=UA,
+                      data={"reqtype": "fileupload", "time": "1h"},
+                      files={"fileToUpload": (arquivo.name, f, "image/jpeg")}, timeout=120)
+    return r.text.strip()
+
+
+def _uguu(arquivo, f):
+    r = requests.post("https://uguu.se/upload", headers=UA, files={"files[]": (arquivo.name, f, "image/jpeg")}, timeout=120)
+    return r.json()["files"][0]["url"]
+
+
+def _0x0(arquivo, f):
+    r = requests.post("https://0x0.st", headers=UA, data={"expires": "1"}, files={"file": (arquivo.name, f, "image/jpeg")}, timeout=120)
+    return r.text.strip()
+
+
 def subir_temporario(arquivo: Path) -> str:
-    """Hospedagem temporária gratuita, só para a Meta baixar. Apaga sozinha em ~1 hora."""
+    """Hospedagem temporária gratuita, só para a Meta baixar. Os arquivos expiram em poucas horas."""
     erros = []
-    try:
-        with open(arquivo, "rb") as f:
-            r = requests.post(
-                "https://litterbox.catbox.moe/resources/internals/api.php",
-                data={"reqtype": "fileupload", "time": "1h"},
-                files={"fileToUpload": (arquivo.name, f, "image/jpeg")},
-                timeout=120,
-            )
-        url = r.text.strip()
-        if r.ok and url.startswith("https://"):
+    for nome, fn in (("litterbox", _litterbox), ("uguu", _uguu), ("0x0", _0x0)):
+        try:
+            with open(arquivo, "rb") as f:
+                url = fn(arquivo, f)
+            if not url.startswith("https://"):
+                raise RuntimeError(f"resposta inesperada: {url[:100]}")
+            r = requests.get(url, headers=UA, timeout=60)
+            tipo = r.headers.get("content-type", "")
+            if r.status_code != 200 or "image" not in tipo:
+                raise RuntimeError(f"não serve imagem: HTTP {r.status_code}, {tipo}")
+            print(f"imagem hospedada em {nome}")
             return url
-        erros.append(f"litterbox: {r.status_code} {url[:120]}")
-    except Exception as e:  # noqa: BLE001
-        erros.append(f"litterbox: {e}")
-    try:
-        with open(arquivo, "rb") as f:
-            r = requests.post("https://tmpfiles.org/api/v1/upload", files={"file": (arquivo.name, f, "image/jpeg")}, timeout=120)
-        url = r.json()["data"]["url"].replace("tmpfiles.org/", "tmpfiles.org/dl/", 1).replace("http://", "https://", 1)
-        return url
-    except Exception as e:  # noqa: BLE001
-        erros.append(f"tmpfiles: {e}")
+        except Exception as e:  # noqa: BLE001
+            erros.append(f"{nome}: {e}")
+            print(f"WARN: {nome} falhou: {e}")
     raise RuntimeError("não consegui hospedar a imagem: " + " | ".join(erros))
-
-
-def conferir_url(url):
-    r = requests.get(url, timeout=60)
-    tipo = r.headers.get("content-type", "")
-    if r.status_code != 200 or "image" not in tipo:
-        raise RuntimeError(f"URL temporária não serve imagem: HTTP {r.status_code}, {tipo}")
 
 
 def esperar(container):
@@ -125,7 +132,6 @@ def main():
         urls = []
         for img in imagens:
             u = subir_temporario(img)
-            conferir_url(u)
             urls.append(u)
             print(f"imagem hospedada temporariamente: {img.name}")
 
