@@ -53,6 +53,7 @@ jobs:
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          MIDIA_TOKEN: ${{ secrets.MIDIA_TOKEN }}
           PUBLICAR: ${{ inputs.publicar }}
         run: python scripts/publicar.py
 
