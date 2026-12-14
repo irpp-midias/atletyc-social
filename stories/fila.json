@@ -6,10 +6,10 @@
     "obs": "Story do Manifesto (post novo no feed). Preencha aprovado_por com o nome de quem aprovou para liberar."
   },
   {
-    "story": "02-comece-aqui",
+    "story": "02-lancamento",
     "quando": "2026-12-15T18:00:00-03:00",
     "aprovado_por": "",
-    "obs": "Lançamento: o que é a Atletyq (destaque Comece aqui)"
+    "obs": "Lançamento: sequência de 5 telas (chegou, dor, caixa/esporte/diretoria, zero taxa, convite). Substitui o Comece aqui, que fica para o destaque."
   },
   {
     "story": "04-caixa",

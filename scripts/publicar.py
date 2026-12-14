@@ -93,8 +93,8 @@ def main():
 
     # Gates
     if story:
-        if len(imagens) != 1:
-            sys.exit(f"FAIL: story precisa de 1 imagem, tem {len(imagens)}")
+        if not imagens or len(imagens) > 10:
+            sys.exit(f"FAIL: story precisa de 1 a 10 telas, tem {len(imagens)}")
     else:
         if len(legenda) > 2200:
             sys.exit(f"FAIL: legenda com {len(legenda)} caracteres (máximo 2200)")
@@ -132,8 +132,34 @@ def main():
             print(f"imagem pronta para a Meta: {img.name}")
 
         if story:
-            container = api("POST", f"{UID}/media", image_url=urls[0], media_type="STORIES")["id"]
-        elif len(urls) == 1:
+            # Sequência: cada tela vira um story, na ordem. Retomada: pula telas já publicadas.
+            feitas = []
+            if reg.exists():
+                ant = json.loads(reg.read_text(encoding="utf-8"))
+                if ant.get("modo") == "parcial":
+                    feitas = ant.get("media_ids", [])
+            conts = [api("POST", f"{UID}/media", image_url=u, media_type="STORIES")["id"] for u in urls[len(feitas):]]
+            for c in conts:
+                esperar(c)
+            print(f"{len(conts)} tela(s) de story criadas e processadas pela Meta.")
+            if not PUBLICAR:
+                print("TESTE OK. Nada foi publicado.")
+                return
+            for c in conts:
+                feitas.append(api("POST", f"{UID}/media_publish", creation_id=c)["id"])
+                reg.write_text(json.dumps({"modo": "parcial", "formato": "story", "conta": conta,
+                    "media_ids": feitas}, ensure_ascii=False, indent=2), encoding="utf-8")
+                time.sleep(3)
+            try:
+                info = api("GET", feitas[0], fields="permalink,timestamp")
+            except RuntimeError:
+                info = {"timestamp": datetime.now(timezone.utc).isoformat()}
+            reg.write_text(json.dumps({"modo": "publicado", "formato": "story", "conta": conta,
+                "media_ids": feitas, "permalink": info.get("permalink"), "timestamp": info.get("timestamp")},
+                ensure_ascii=False, indent=2), encoding="utf-8")
+            print(f"PUBLICADO: {len(feitas)} tela(s) de story. {info.get('permalink') or ''}")
+            return
+        if len(urls) == 1:
             container = api("POST", f"{UID}/media", image_url=urls[0], caption=legenda)["id"]
         else:
             filhos = [api("POST", f"{UID}/media", image_url=u, is_carousel_item="true")["id"] for u in urls]
@@ -158,7 +184,10 @@ def main():
         }, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"PUBLICADO: {info.get('permalink')}")
     except Exception as e:  # noqa: BLE001
-        if PUBLICAR:
+        parcial = reg.exists() and json.loads(reg.read_text(encoding="utf-8")).get("modo") == "parcial"
+        if PUBLICAR and parcial:
+            print("Parte das telas já foi ao ar; registro 'parcial' mantido para retomar sem repetir.")
+        elif PUBLICAR:
             reg.write_text(json.dumps({
                 "modo": "falhou", "erro": mascarar(e),
                 "quando": datetime.now(timezone.utc).isoformat(),
