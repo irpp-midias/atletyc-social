@@ -12,34 +12,40 @@
     "obs": "Lançamento: sequência de 5 telas (chegou, dor, caixa/esporte/diretoria, zero taxa, convite). Substitui o Comece aqui, que fica para o destaque."
   },
   {
-    "story": "04-caixa",
-    "quando": "2026-12-16T18:00:00-03:00",
-    "aprovado_por": "",
-    "obs": "Caixa, combina com o post 2 (dor da diretoria)"
+    "story": "09-post-novo-dor",
+    "quando": "2026-12-15T13:00:00-03:00",
+    "obs": "Post novo: capa do post 2 (A dor da diretoria). Só depois que o post 2 sair no feed",
+    "aprovado_por": ""
   },
   {
-    "story": "03-esportes",
-    "quando": "2026-12-17T18:00:00-03:00",
+    "story": "04-caixa",
+    "quando": "2026-12-15T18:00:00-03:00",
     "aprovado_por": "",
-    "obs": "Esportes, combina com o post 5 (Convocação)"
+    "obs": "Caixa, combina com o post 2 (dor da diretoria), que saiu em 15/12"
   },
   {
     "story": "05-sua-diretoria",
-    "quando": "2026-12-18T18:00:00-03:00",
+    "quando": "2026-12-16T18:00:00-03:00",
     "aprovado_por": "",
     "obs": "Cargos, combina com o post 3 (Como funciona)"
   },
   {
     "story": "08-duvidas",
-    "quando": "2026-12-19T18:00:00-03:00",
+    "quando": "2026-12-17T18:00:00-03:00",
     "aprovado_por": "",
     "obs": "Dúvidas da diretoria"
   },
   {
     "story": "06-fundadoras",
-    "quando": "2026-12-20T18:00:00-03:00",
+    "quando": "2026-12-18T18:00:00-03:00",
     "aprovado_por": "",
-    "obs": "Condição especial de Fundadora, adesão até 30/12"
+    "obs": "Condição especial de Fundadora, adesão até 30/12; mesmo dia do post 20"
+  },
+  {
+    "story": "03-esportes",
+    "quando": "2026-12-19T18:00:00-03:00",
+    "aprovado_por": "",
+    "obs": "Esportes, combina com o post 5 (Convocação)"
   },
   {
     "story": "07-dica",
