@@ -62,7 +62,8 @@ jobs:
           cp posts/$POST/out/*.jpg "midia/$GITHUB_RUN_ID/"
           git add -f "midia/$GITHUB_RUN_ID"
           git commit -q -m "Mídia temporária: $POST"
-          git push -q
+          git pull -q --rebase
+          git push -q || { sleep 5; git pull -q --rebase; git push -q; }
           echo "MIDIA_BASE=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$(git rev-parse HEAD)/midia/$GITHUB_RUN_ID" >> "$GITHUB_ENV"
 
       - name: Publicar (até 2 tentativas)
