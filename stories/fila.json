@@ -12,12 +12,6 @@
     "obs": "Lançamento: sequência de 5 telas (chegou, dor, caixa/esporte/diretoria, zero taxa, convite). Substitui o Comece aqui, que fica para o destaque."
   },
   {
-    "story": "09-post-novo-dor",
-    "quando": "2026-12-15T13:00:00-03:00",
-    "obs": "Post novo: capa do post 2 (A dor da diretoria). Só depois que o post 2 sair no feed",
-    "aprovado_por": ""
-  },
-  {
     "story": "04-caixa",
     "quando": "2026-12-15T18:00:00-03:00",
     "aprovado_por": "",
