@@ -1,5 +1,5 @@
 {
-  "_sobre": "Fila de publicação do @atletyq. O workflow agenda.yml publica, no dia e horário indicados (Bahia), o post marcado com aprovado=true. Só um sócio aprova.",
+  "_sobre": "Fila de publicação do @atletyq. O workflow agenda.yml roda todo dia e publica o post marcado com aprovado=true na data e hora indicadas (Bahia). Se o GitHub atrasar, o post ainda sai em até 20h depois do horário. Semana de lançamento (15 a 21/12): um post por dia. Depois: seg, qua e sex. Só um sócio aprova, a cada post.",
   "posts": [
     {
       "post": "01-manifesto",
@@ -10,17 +10,145 @@
     },
     {
       "post": "02-dor-da-diretoria",
-      "data": "2026-12-16",
+      "data": "2026-12-15",
       "hora": "12:00",
       "aprovado": true,
-      "aprovado_por": "Luan (chat, 14/12)"
+      "aprovado_por": "Luan (chat, 14/12); data trocada para 15/12 no chat de 15/12"
     },
     {
       "post": "03-como-funciona",
-      "data": "2026-12-18",
+      "data": "2026-12-16",
       "hora": "12:00",
       "aprovado": true,
-      "aprovado_por": "Luan (chat, 14/12)"
+      "aprovado_por": "Luan (chat, 14/12); data trocada para 16/12 no chat de 15/12"
+    },
+    {
+      "post": "04-fiado",
+      "data": "2026-12-17",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "20-convite-fundadoras",
+      "data": "2026-12-18",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "05-convocacao",
+      "data": "2026-12-19",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "06-zero-taxa",
+      "data": "2026-12-20",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "07-dor-do-esporte",
+      "data": "2026-12-21",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "08-tesouraria",
+      "data": "2026-12-23",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "09-lesoes",
+      "data": "2026-12-25",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "10-produto-sem-lucro",
+      "data": "2026-12-28",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "11-equipamentos",
+      "data": "2026-12-30",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "12-produtos-e-eventos",
+      "data": "2027-01-01",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "13-ficha-do-atleta",
+      "data": "2027-01-04",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "14-presidencia",
+      "data": "2027-01-06",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "15-organizacao",
+      "data": "2027-01-08",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "16-passagem-de-gestao",
+      "data": "2027-01-11",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "17-implantacao-7-dias",
+      "data": "2027-01-13",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
+    },
+    {
+      "post": "18-origem",
+      "data": "2027-01-15",
+      "hora": "12:00",
+      "aprovado": false,
+      "aprovado_por": "",
+      "obs": "aguardando revisão da legenda"
     }
   ]
 }
